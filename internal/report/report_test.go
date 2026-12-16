@@ -116,6 +116,22 @@ func TestOneBadDayDoesNotBlockTheDelivery(t *testing.T) {
 	}
 }
 
+func TestADayWithManyModelsSendsTheBusiest(t *testing.T) {
+	r, _, calls := setup(t, http.StatusOK)
+	var lines []string
+	for i := 1; i <= 25; i++ {
+		lines = append(lines, fmt.Sprintf(`{"type":"assistant","timestamp":"2026-12-15T10:00:00Z","message":{"id":"%d","model":"model-%02d","content":[],"usage":{"output_tokens":%d}}}`, i, i, i))
+	}
+	writeTranscript(t, strings.Join(lines, "\n")+"\n")
+	if _, err := r.Send(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	sent := (*calls)[len(*calls)-1]
+	if got := strings.Count(sent, `"model-`); got != 20 || strings.Contains(sent, `"model-05"`) || !strings.Contains(sent, `"model-06"`) {
+		t.Errorf("the server takes at most 20 models a day, got %d: %s", got, sent)
+	}
+}
+
 func writeTranscript(t *testing.T, text string) {
 	t.Helper()
 	makeProjects(t)
