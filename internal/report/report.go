@@ -4,6 +4,7 @@ package report
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -17,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/regisowsky/codeaistats/internal/machine"
 	"github.com/regisowsky/codeaistats/internal/transcripts"
 )
 
@@ -57,6 +59,8 @@ type state struct {
 	// Refused is the SHA-256 of a token the server rejected, so it is not retried.
 	Refused string  `json:"refused"`
 	Summary Summary `json:"summary"`
+	// Computer is the identifier this computer is known by.
+	Computer string `json:"computer"`
 }
 
 // Reporter sends totals to BaseURL. Dir is the plugin data directory provided by Claude Code.
@@ -89,10 +93,11 @@ func (r Reporter) Send(ctx context.Context) (Summary, error) {
 	}
 	s := r.load()
 	s.Tried = r.Now()
+	s.Computer = computer(s.Computer)
 	if err := r.save(s); err != nil {
 		return Summary{}, err
 	}
-	summary, last, err := r.deliver(ctx, s.LastDay)
+	summary, last, err := r.deliver(ctx, s.LastDay, s.Computer)
 	if errors.Is(err, ErrUnauthorized) {
 		s.Refused = digest(r.Token)
 		return Summary{}, errors.Join(err, r.save(s))
@@ -104,7 +109,7 @@ func (r Reporter) Send(ctx context.Context) (Summary, error) {
 	return summary, r.save(s)
 }
 
-func (r Reporter) deliver(ctx context.Context, since string) (Summary, string, error) {
+func (r Reporter) deliver(ctx context.Context, since, id string) (Summary, string, error) {
 	var connection struct {
 		Salt string `json:"salt"`
 	}
@@ -119,13 +124,14 @@ func (r Reporter) deliver(ctx context.Context, since string) (Summary, string, e
 	if err != nil {
 		return Summary{}, "", err
 	}
+	now := r.Now()
+	days = fit(days, now.Format(time.DateOnly))
 	last := since
 	if len(days) > 0 {
 		last = days[len(days)-1].Day
-	} else {
-		days = []transcripts.Day{}
 	}
-	body := map[string]any{"plugin": r.Version, "device": device(connection.Salt), "system": runtime.GOOS, "days": days}
+	_, offset := now.Zone()
+	body := map[string]any{"plugin": r.Version, "device": device(connection.Salt, id), "system": runtime.GOOS, "utc_offset": offset / 60, "days": days}
 	var summary Summary
 	err = r.call(ctx, http.MethodPost, "/api/v1/days", body, &summary)
 	return summary, last, err
@@ -163,10 +169,21 @@ func (r Reporter) call(ctx context.Context, method, path string, body, into any)
 	return fmt.Errorf("server answered %d", res.StatusCode)
 }
 
-func device(salt string) string {
-	host, _ := os.Hostname()
+// computer returns the identifier of the system, else the one kept from an earlier delivery, else a new random one.
+func computer(kept string) string {
+	if id := machine.ID(); id != "" {
+		return id
+	}
+	if kept != "" {
+		return kept
+	}
+	return rand.Text()
+}
+
+// device tells the computers of one account apart. Each account of this system has its own transcripts, so it counts as its own.
+func device(salt, id string) string {
 	home, _ := os.UserHomeDir()
-	return digest(salt + "|" + host + "|" + home)
+	return digest(salt + "|" + id + "|" + home)
 }
 
 func digest(text string) string {

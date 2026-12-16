@@ -2,6 +2,7 @@ package report
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -86,9 +87,41 @@ func TestRedirectKeepsToken(t *testing.T) {
 }
 
 func TestDeviceHidesTheComputer(t *testing.T) {
-	a, b := device("salt-a"), device("salt-b")
-	if a == b || len(a) != 64 || strings.ContainsAny(a, `\/.`) {
-		t.Errorf("device IDs must be salted hashes: %s %s", a, b)
+	a, b := device("salt-a", "machine-1"), device("salt-b", "machine-1")
+	if a == b || len(a) != 64 || strings.Contains(a, "machine") || a != device("salt-a", "machine-1") {
+		t.Errorf("device IDs must be stable salted hashes: %s %s", a, b)
+	}
+}
+
+func TestOneBadDayDoesNotBlockTheDelivery(t *testing.T) {
+	r, _, calls := setup(t, http.StatusOK)
+	long := "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-sonnet-5-5-v1:0"
+	var lines []string
+	for i, when := range []string{"2024-01-01T10:00:00Z", "2026-12-15T10:00:00Z", "2031-01-01T10:00:00Z"} {
+		lines = append(lines, fmt.Sprintf(`{"type":"assistant","timestamp":%q,"message":{"id":"%d","model":%q,"content":[],"usage":{"output_tokens":3}}}`, when, i, long))
+	}
+	writeTranscript(t, strings.Join(lines, "\n")+"\n")
+	if _, err := r.Send(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	sent := (*calls)[len(*calls)-1]
+	if strings.Contains(sent, "2024-01-01") || strings.Contains(sent, "2031-01-01") || !strings.Contains(sent, "2026-12-15") {
+		t.Errorf("only days the server takes may be sent: %s", sent)
+	}
+	if !strings.Contains(sent, `"us.anthropic.claude-sonnet-5-5-v1:0":3`) || strings.Contains(sent, "123456789012") {
+		t.Errorf("the long model name was not shortened: %s", sent)
+	}
+	if !strings.Contains(sent, `"utc_offset":0`) {
+		t.Errorf("the delivery has no time zone: %s", sent)
+	}
+}
+
+func writeTranscript(t *testing.T, text string) {
+	t.Helper()
+	makeProjects(t)
+	dir := filepath.Join(os.Getenv("CLAUDE_CONFIG_DIR"), "projects", "p")
+	if err := errors.Join(os.MkdirAll(dir, 0o700), os.WriteFile(filepath.Join(dir, "a.jsonl"), []byte(text), 0o600)); err != nil {
+		t.Fatal(err)
 	}
 }
 

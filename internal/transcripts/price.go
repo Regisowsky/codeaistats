@@ -5,7 +5,8 @@ import (
 	"strings"
 )
 
-// rates are in USD per million tokens. Source: https://platform.claude.com/docs/en/about-claude/pricing, 2026-12-16.
+// rates are in USD per million tokens. Source: https://platform.claude.com/docs/en/about-claude/pricing, 2026-12-16. The 3.x models
+// are retired: their input and output prices come from their announcements, their cache prices from the standard multipliers.
 type rates struct{ in, write5m, write1h, read, out float64 }
 
 var prices = map[string]rates{
@@ -18,12 +19,20 @@ var prices = map[string]rates{
 	"opus-4-7":   {5, 6.25, 10, .50, 25},
 	"opus-4-6":   {5, 6.25, 10, .50, 25},
 	"opus-4-5":   {5, 6.25, 10, .50, 25},
+	"opus-4-1":   {15, 18.75, 30, 1.50, 75},
+	"opus-4":     {15, 18.75, 30, 1.50, 75},
+	"3-opus":     {15, 18.75, 30, 1.50, 75},
 	"sonnet-5-5": {2, 2.5, 4, .10, 10},
 	"sonnet-5":   {2, 2.5, 4, .20, 10},
 	"sonnet-4-6": {3, 3.75, 6, .30, 15},
 	"sonnet-4-5": {3, 3.75, 6, .30, 15},
+	"sonnet-4":   {3, 3.75, 6, .30, 15},
+	"3-7-sonnet": {3, 3.75, 6, .30, 15},
+	"3-5-sonnet": {3, 3.75, 6, .30, 15},
 	"haiku-5-5":  {.10, .125, .20, .01, .50},
 	"haiku-4-5":  {1, 1.25, 2, .10, 5},
+	"3-5-haiku":  {.80, 1, 1.6, .08, 4},
+	"3-haiku":    {.25, .3125, .50, .025, 1.25},
 }
 
 // Haiku 5.5 has a higher rate for prompts over 100K tokens. Sonnet 5.5 cache reads cost more before 2026-10-07.
@@ -32,7 +41,7 @@ var (
 	earlierSonnet = rates{2, 2.5, 4, .20, 10}
 )
 
-var dated = regexp.MustCompile(`-\d{8}$`)
+var dated = regexp.MustCompile(`-(\d{8}|latest)$`)
 
 func priceOf(model, day string, prompt int64) (rates, bool) {
 	name := dated.ReplaceAllString(strings.TrimPrefix(model, "claude-"), "")

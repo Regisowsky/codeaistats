@@ -2,7 +2,6 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,7 +12,8 @@ import (
 	"github.com/regisowsky/codeaistats/internal/report"
 )
 
-const server = "https://codeaistats.reggis.net"
+// server receives the token, so no environment variable or setting can change it; cmd/package -server sets another for development.
+var server = "https://codeaistats.reggis.net"
 
 // version is set at build time by cmd/package.
 var version = "0.0.0"
@@ -24,7 +24,7 @@ func main() {
 		os.Exit(1)
 	}
 	r := report.Reporter{
-		BaseURL: cmp.Or(os.Getenv("CODEAISTATS_URL"), server),
+		BaseURL: server,
 		Token:   os.Getenv("CLAUDE_PLUGIN_OPTION_TOKEN"),
 		Dir:     os.Getenv("CLAUDE_PLUGIN_DATA"),
 		Version: version,

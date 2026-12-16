@@ -3,6 +3,8 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
+	"fmt"
 	"log"
 	"os"
 	"os/exec"
@@ -19,19 +21,23 @@ var targets = []struct{ goos, goarch, name string }{
 }
 
 func main() {
-	raw, err := os.ReadFile("plugin/.claude-plugin/plugin.json")
+	server := flag.String("server", "", "server the binaries report to, for development")
+	release := flag.Bool("zip", false, "also write the release archive to dist/")
+	flag.Parse()
+	if *release && *server != "" {
+		log.Fatal("a release archive cannot point at a development server")
+	}
+	version, err := version()
 	if err != nil {
 		log.Fatal(err)
 	}
-	var manifest struct {
-		Version string `json:"version"`
-	}
-	if err := json.Unmarshal(raw, &manifest); err != nil || manifest.Version == "" {
-		log.Fatal("plugin.json has no version: ", err)
+	flags := "-s -w -X main.version=" + version
+	if *server != "" {
+		flags += " -X main.server=" + *server
 	}
 	for _, t := range targets {
 		out := filepath.Join("plugin", "run", t.name)
-		cmd := exec.Command("go", "build", "-trimpath", "-ldflags", "-s -w -X main.version="+manifest.Version, "-o", out, "./cmd/codeaistats")
+		cmd := exec.Command("go", "build", "-trimpath", "-ldflags", flags, "-o", out, "./cmd/codeaistats")
 		cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS="+t.goos, "GOARCH="+t.goarch)
 		cmd.Stderr = os.Stderr
 		if err := cmd.Run(); err != nil {
@@ -43,4 +49,32 @@ func main() {
 		}
 		log.Printf("%s %.1f MB", t.name, float64(info.Size())/1e6)
 	}
+	if !*release {
+		return
+	}
+	name := "codeaistats-" + version + ".zip"
+	sum, err := archive("plugin", filepath.Join("dist", name))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Attach dist/%s to the release v%s, then set the source in .claude-plugin/marketplace.json to:\n", name, version)
+	source, _ := json.Marshal(map[string]string{
+		"source": "archive", "url": "https://github.com/Regisowsky/codeaistats/releases/download/v" + version + "/" + name, "sha256": sum,
+	})
+	fmt.Println(string(source))
+}
+
+func version() (string, error) {
+	raw, err := os.ReadFile("plugin/.claude-plugin/plugin.json")
+	if err != nil {
+		return "", err
+	}
+	var manifest struct {
+		Version string `json:"version"`
+	}
+	err = json.Unmarshal(raw, &manifest)
+	if err == nil && manifest.Version == "" {
+		err = fmt.Errorf("plugin.json has no version")
+	}
+	return manifest.Version, err
 }

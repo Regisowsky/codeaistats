@@ -1,5 +1,6 @@
 # Built by cmd/package
 /plugin/run/codeaistats?*
+/dist/
 
 # Local development
 /trial/
