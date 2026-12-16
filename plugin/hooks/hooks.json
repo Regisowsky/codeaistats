@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/run/codeaistats", "args": ["send"], "async": true }]
+      }
+    ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "codeaistats:show",
+        "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/run/codeaistats", "args": ["show"], "timeout": 120 }]
+      }
+    ]
+  }
+}

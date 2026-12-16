@@ -1,0 +1,13 @@
+{
+  "name": "codeaistats",
+  "version": "0.1.0",
+  "description": "Compare your AI coding with friends. Sends daily totals only, never the text of your conversations. Unofficial, not affiliated with Anthropic.",
+  "userConfig": {
+    "token": {
+      "type": "string",
+      "title": "Token",
+      "description": "Copy it from codeaistats.reggis.net",
+      "sensitive": true
+    }
+  }
+}

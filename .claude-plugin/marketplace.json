@@ -1,0 +1,7 @@
+{
+  "name": "codeaistats",
+  "owner": { "name": "Reggis" },
+  "plugins": [
+    { "name": "codeaistats", "source": "./plugin", "description": "Compare your AI coding with friends. Sends daily totals only." }
+  ]
+}

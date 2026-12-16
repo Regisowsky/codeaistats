@@ -1,0 +1,6 @@
+# Built by cmd/package
+/plugin/run/codeaistats?*
+
+# Local development
+/trial/
+/last.json

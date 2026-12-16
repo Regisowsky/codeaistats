@@ -1,0 +1,80 @@
+// Command codeaistats is the program behind the plugin hooks: "send" runs when a session starts, "show" answers /codeaistats:show.
+package main
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/regisowsky/codeaistats/internal/report"
+)
+
+const server = "https://codeaistats.reggis.net"
+
+// version is set at build time by cmd/package.
+var version = "0.0.0"
+
+func main() {
+	if len(os.Args) != 2 {
+		fmt.Fprintln(os.Stderr, "usage: codeaistats send|show")
+		os.Exit(1)
+	}
+	r := report.Reporter{
+		BaseURL: cmp.Or(os.Getenv("CODEAISTATS_URL"), server),
+		Token:   os.Getenv("CLAUDE_PLUGIN_OPTION_TOKEN"),
+		Dir:     os.Getenv("CLAUDE_PLUGIN_DATA"),
+		Version: version,
+		Now:     time.Now,
+		HTTP:    report.Client(),
+	}
+	if r.Dir == "" {
+		fmt.Fprintln(os.Stderr, "codeaistats runs from the Claude Code plugin")
+		os.Exit(1)
+	}
+	switch os.Args[1] {
+	case "send":
+		// Cloud sessions run on short-lived machines, so they are not counted.
+		if os.Getenv("CLAUDE_CODE_REMOTE") == "true" {
+			return
+		}
+		if err := r.Daily(context.Background()); err != nil {
+			fmt.Fprintln(os.Stderr, "codeaistats:", err)
+			os.Exit(1)
+		}
+	case "show":
+		summary, err := r.Send(context.Background())
+		// Blocking the prompt shows the result without calling the model.
+		_ = json.NewEncoder(os.Stdout).Encode(answer(text(summary, err)))
+	default:
+		os.Exit(1)
+	}
+}
+
+func answer(message string) map[string]any {
+	return map[string]any{
+		"decision": "block", "reason": message,
+		"hookSpecificOutput": map[string]any{"hookEventName": "UserPromptExpansion", "suppressOriginalPrompt": true},
+	}
+}
+
+func text(s report.Summary, err error) string {
+	switch {
+	case errors.Is(err, report.ErrNoToken):
+		return "Add your token first: /plugin configure codeaistats"
+	case errors.Is(err, report.ErrUnauthorized):
+		return "This token no longer works. Get a new one at " + server
+	case errors.Is(err, report.ErrTooOften):
+		return "That is enough for today. Your numbers are at " + server
+	case err != nil:
+		return "The server cannot be reached. Try again in a moment."
+	}
+	out := fmt.Sprintf("This week: %d h %d min, %d messages.", s.Week.Minutes/60, s.Week.Minutes%60, s.Week.Messages)
+	if s.Friends > 0 {
+		out += fmt.Sprintf(" You are %d of %d among your friends.", s.Rank, s.Friends+1)
+	}
+	return out + "\n" + s.URL
+}
