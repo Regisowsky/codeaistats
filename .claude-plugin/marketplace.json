@@ -2,6 +2,14 @@
   "name": "codeaistats",
   "owner": { "name": "Reggis" },
   "plugins": [
-    { "name": "codeaistats", "source": "./plugin", "description": "Compare your AI coding with friends. Sends daily totals only." }
+    {
+      "name": "codeaistats",
+      "source": {
+        "source": "archive",
+        "url": "https://github.com/Regisowsky/codeaistats/releases/download/v0.1.0/codeaistats-0.1.0.zip",
+        "sha256": "77aa04a1730c04d2b9b036980ea34d9b5954df2a65a0199d79b601be9b012e99"
+      },
+      "description": "Compare your AI coding with friends. Sends daily totals only."
+    }
   ]
 }
