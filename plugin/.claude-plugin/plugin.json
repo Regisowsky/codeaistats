@@ -2,6 +2,9 @@
   "name": "codeaistats",
   "version": "0.1.2",
   "description": "Compare your AI coding with friends. Sends daily totals only, never the text of your conversations. Unofficial, not affiliated with Anthropic.",
+  "homepage": "https://codeaistats.reggis.net",
+  "repository": "https://github.com/Regisowsky/codeaistats",
+  "keywords": ["claude-code", "statistics", "usage", "tokens", "friends"],
   "userConfig": {
     "token": {
       "type": "string",

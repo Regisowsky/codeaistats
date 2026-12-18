@@ -4,6 +4,8 @@ A Claude Code plugin that turns your year of AI coding into a city, where every 
 
 Unofficial, not affiliated with Anthropic.
 
+Website: [codeaistats.reggis.net](https://codeaistats.reggis.net).
+
 > **Status:** in development. The service is not open yet and there is no release to install.
 
 ## How it works
