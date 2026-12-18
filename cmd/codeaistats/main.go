@@ -48,7 +48,11 @@ func main() {
 	case "show":
 		summary, err := r.Send(context.Background())
 		// Blocking the prompt shows the result without calling the model.
-		_ = json.NewEncoder(os.Stdout).Encode(answer(text(summary, err)))
+		message := text(summary, err)
+		if err == nil && r.FirstTime() {
+			message = welcome(summary)
+		}
+		_ = json.NewEncoder(os.Stdout).Encode(answer(message))
 	default:
 		os.Exit(1)
 	}
@@ -77,6 +81,15 @@ func text(s report.Summary, err error) string {
 		out += fmt.Sprintf("\nYou are %d of %d among your friends this week.", s.Rank, s.Friends+1)
 	}
 	return out + "\n" + s.URL
+}
+
+// welcome is the answer to the first /codeaistats:show after connecting.
+func welcome(s report.Summary) string {
+	return "Connected. Your city is waiting.\n\n" +
+		"Every day of work with Claude Code is one building, and the first ones are already standing.\n" +
+		"This week: " + totals(s.Week) + "\n\n" +
+		"See your city: " + s.URL + "\n\n" +
+		"From now on the numbers go out by themselves, once a day. This command sends them right away and shows your week."
 }
 
 func totals(t report.Totals) string {

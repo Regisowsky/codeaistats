@@ -62,6 +62,8 @@ type state struct {
 	Summary Summary `json:"summary"`
 	// Computer is the identifier this computer is known by.
 	Computer string `json:"computer"`
+	// Greeted is set once the person has been welcomed after the first delivery.
+	Greeted bool `json:"greeted"`
 }
 
 // Reporter sends totals to BaseURL. Dir is the plugin data directory provided by Claude Code.
@@ -85,6 +87,16 @@ func (r Reporter) Daily(ctx context.Context) error {
 	}
 	_, err := r.Send(ctx)
 	return err
+}
+
+// FirstTime reports true once, on the first call after a delivery has worked, so the person is welcomed a single time.
+func (r Reporter) FirstTime() bool {
+	s := r.load()
+	if s.Greeted || s.Sent.IsZero() {
+		return false
+	}
+	s.Greeted = true
+	return r.save(s) == nil
 }
 
 // Send delivers all days starting from the day of the last delivery.

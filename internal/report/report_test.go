@@ -147,3 +147,20 @@ func makeProjects(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestFirstTimeWelcomesOnce(t *testing.T) {
+	r, _, _ := setup(t, 200)
+	makeProjects(t)
+	if r.FirstTime() {
+		t.Fatal("przed pierwszą wysyłką nie wolno witać")
+	}
+	if _, err := r.Send(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if !r.FirstTime() {
+		t.Fatal("po pierwszej wysyłce trzeba powitać")
+	}
+	if r.FirstTime() {
+		t.Fatal("powitanie ma być tylko raz")
+	}
+}
