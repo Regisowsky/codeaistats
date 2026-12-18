@@ -6,8 +6,8 @@
       "name": "codeaistats",
       "source": {
         "source": "archive",
-        "url": "https://github.com/Regisowsky/codeaistats/releases/download/v0.1.0/codeaistats-0.1.0.zip",
-        "sha256": "77aa04a1730c04d2b9b036980ea34d9b5954df2a65a0199d79b601be9b012e99"
+        "url": "https://github.com/Regisowsky/codeaistats/releases/download/v0.1.1/codeaistats-0.1.1.zip",
+        "sha256": "1755a5f2a606332f866c7fde1b2fef6d8ac360ae2b36cba11a72132f436244f3"
       },
       "description": "Compare your AI coding with friends. Sends daily totals only."
     }
