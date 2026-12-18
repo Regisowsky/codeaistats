@@ -72,9 +72,26 @@ func text(s report.Summary, err error) string {
 	case err != nil:
 		return "The server cannot be reached. Try again in a moment."
 	}
-	out := fmt.Sprintf("This week: %d h %d min, %d messages.", s.Week.Minutes/60, s.Week.Minutes%60, s.Week.Messages)
+	out := "This week: " + totals(s.Week) + "\nThis month: " + totals(s.Month)
 	if s.Friends > 0 {
-		out += fmt.Sprintf(" You are %d of %d among your friends.", s.Rank, s.Friends+1)
+		out += fmt.Sprintf("\nYou are %d of %d among your friends this week.", s.Rank, s.Friends+1)
 	}
 	return out + "\n" + s.URL
+}
+
+func totals(t report.Totals) string {
+	return fmt.Sprintf("%s tokens, %d h %d min, %d messages", short(t.Tokens), t.Minutes/60, t.Minutes%60, t.Messages)
+}
+
+// short writes a count as 1.2B, 34.5M or 6.7k.
+func short(n int64) string {
+	switch {
+	case n >= 1e9:
+		return fmt.Sprintf("%.1fB", float64(n)/1e9)
+	case n >= 1e6:
+		return fmt.Sprintf("%.1fM", float64(n)/1e6)
+	case n >= 1e3:
+		return fmt.Sprintf("%.1fk", float64(n)/1e3)
+	}
+	return fmt.Sprint(n)
 }

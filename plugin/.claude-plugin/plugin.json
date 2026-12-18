@@ -1,6 +1,6 @@
 {
   "name": "codeaistats",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Compare your AI coding with friends. Sends daily totals only, never the text of your conversations. Unofficial, not affiliated with Anthropic.",
   "userConfig": {
     "token": {

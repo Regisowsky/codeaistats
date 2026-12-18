@@ -37,8 +37,9 @@ var (
 
 // Totals are the sums for one period, as calculated by the server.
 type Totals struct {
-	Minutes  int `json:"minutes"`
-	Messages int `json:"messages"`
+	Minutes  int   `json:"minutes"`
+	Messages int   `json:"messages"`
+	Tokens   int64 `json:"tokens"`
 }
 
 // Summary is the server response to a delivery.
