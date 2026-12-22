@@ -24,12 +24,13 @@ func main() {
 		os.Exit(1)
 	}
 	r := report.Reporter{
-		BaseURL: server,
-		Token:   os.Getenv("CLAUDE_PLUGIN_OPTION_TOKEN"),
-		Dir:     os.Getenv("CLAUDE_PLUGIN_DATA"),
-		Version: version,
-		Now:     time.Now,
-		HTTP:    report.Client(),
+		BaseURL:  server,
+		Token:    os.Getenv("CLAUDE_PLUGIN_OPTION_TOKEN"),
+		Advanced: os.Getenv("CLAUDE_PLUGIN_OPTION_ADVANCED"),
+		Dir:      os.Getenv("CLAUDE_PLUGIN_DATA"),
+		Version:  version,
+		Now:      time.Now,
+		HTTP:     report.Client(),
 	}
 	if r.Dir == "" {
 		fmt.Fprintln(os.Stderr, "codeaistats runs from the Claude Code plugin")
@@ -80,14 +81,22 @@ func text(s report.Summary, err error) string {
 	if s.Friends > 0 {
 		out += fmt.Sprintf("\nYou are %d of %d among your friends this week.", s.Rank, s.Friends+1)
 	}
-	return out + "\n" + s.URL
+	return out + scope(s) + "\n" + s.URL
+}
+
+// scope is the line that reminds what else was sent.
+func scope(s report.Summary) string {
+	if !s.Advanced {
+		return ""
+	}
+	return "\nProjects and frequent words are included. Only you can see them."
 }
 
 // welcome is the answer to the first /codeaistats:show after connecting.
 func welcome(s report.Summary) string {
 	return "Connected. Your city is waiting.\n\n" +
 		"Every day of work with Claude Code is one building, and the first ones are already standing.\n" +
-		"This week: " + totals(s.Week) + "\n\n" +
+		"This week: " + totals(s.Week) + scope(s) + "\n\n" +
 		"See your city: " + s.URL + "\n\n" +
 		"From now on the numbers go out by themselves, once a day. This command sends them right away and shows your week."
 }

@@ -12,6 +12,8 @@ type work struct {
 	when           time.Time
 	added, removed int
 	commits        int
+	// reply is the ID of the reply that made the call.
+	reply string
 }
 
 var commit = regexp.MustCompile(`\bgit\b[^|;&\n]*\bcommit\b`)
@@ -21,10 +23,12 @@ type block struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Input struct {
-		Old     string `json:"old_string"`
-		New     string `json:"new_string"`
-		Content string `json:"content"`
-		Command string `json:"command"`
+		Old      string `json:"old_string"`
+		New      string `json:"new_string"`
+		Content  string `json:"content"`
+		Command  string `json:"command"`
+		File     string `json:"file_path"`
+		Notebook string `json:"notebook_path"`
 	} `json:"input"`
 	// Set on tool results.
 	Call   string `json:"tool_use_id"`
@@ -58,6 +62,17 @@ func (b block) work(when time.Time) (work, bool) {
 		}
 	}
 	return w, w.added+w.removed+w.commits > 0
+}
+
+// path returns the file a tool call reads or changes, or "".
+func (b block) path() string {
+	switch b.Name {
+	case "Edit", "Write", "Read":
+		return b.Input.File
+	case "NotebookEdit":
+		return b.Input.Notebook
+	}
+	return ""
 }
 
 // changed counts added and removed lines. Moved lines are not counted.

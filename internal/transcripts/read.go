@@ -7,8 +7,11 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/regisowsky/codeaistats/internal/words"
 )
 
 type reply struct {
@@ -20,6 +23,15 @@ type reply struct {
 type message struct {
 	when time.Time
 	text [sha256.Size]byte
+	// words are set only in the advanced scope; the message itself is not kept.
+	words []string
+}
+
+// trace is what tells the project of one reply.
+type trace struct {
+	folder string
+	paths  []string
+	blocks []int64
 }
 
 type file struct {
@@ -32,6 +44,10 @@ type file struct {
 	work          map[string]work
 	failed        map[string]bool
 	spent         map[string]spent
+	// Set only in the advanced scope; order lists the replies of traces as they appear.
+	advanced bool
+	traces   map[string]*trace
+	order    []string
 }
 
 type line struct {
@@ -39,6 +55,7 @@ type line struct {
 	Timestamp   time.Time `json:"timestamp"`
 	IsMeta      bool      `json:"isMeta"`
 	IsSidechain bool      `json:"isSidechain"`
+	Cwd         string    `json:"cwd"`
 	Origin      struct {
 		Kind string `json:"kind"`
 	} `json:"origin"`
@@ -88,10 +105,10 @@ func place(root, path string) location {
 }
 
 // read parses one transcript. Unreadable files count as empty and unknown lines are skipped.
-func read(root, path string) file {
+func read(root, path string, advanced bool) file {
 	at := place(root, path)
 	f := file{path: at.rel, session: at.session, replies: map[string]reply{}, blocks: map[int64]bool{},
-		work: map[string]work{}, failed: map[string]bool{}}
+		work: map[string]work{}, failed: map[string]bool{}, advanced: advanced, traces: map[string]*trace{}}
 	handle, err := os.Open(path)
 	if err != nil {
 		return f
@@ -134,13 +151,7 @@ func (f *file) add(raw []byte, nested bool) {
 			return
 		}
 		f.blocks[l.Timestamp.Unix()/blockSeconds] = true
-		if bytes.Contains(l.Message.Content, toolCall) {
-			for _, b := range blocksOf(l.Message.Content) {
-				if w, ok := b.work(l.Timestamp); ok && b.Type == "tool_use" {
-					f.work[b.ID] = w
-				}
-			}
-		}
+		f.calls(l)
 		u := l.Message.Usage
 		old, known := f.replies[l.Message.ID]
 		if known && u.Out < old.out {
@@ -164,7 +175,41 @@ func (f *file) add(raw []byte, nested bool) {
 		}
 		text := plain(l.Message.Content)
 		if !strings.HasPrefix(text, "[Request interrupted") {
-			f.messages = append(f.messages, message{l.Timestamp, sha256.Sum256([]byte(text))})
+			m := message{when: l.Timestamp, text: sha256.Sum256([]byte(text))}
+			if f.advanced {
+				m.words = words.Of(text)
+			}
+			f.messages = append(f.messages, m)
+		}
+	}
+}
+
+// calls records the work of the tool calls on one line of a reply and, in the advanced scope, what tells its project.
+func (f *file) calls(l line) {
+	id := l.Message.ID
+	var t *trace
+	if f.advanced {
+		if t = f.traces[id]; t == nil {
+			t = &trace{folder: l.Cwd}
+			f.traces[id], f.order = t, append(f.order, id)
+		}
+		if b := l.Timestamp.Unix() / blockSeconds; !slices.Contains(t.blocks, b) {
+			t.blocks = append(t.blocks, b)
+		}
+	}
+	if !bytes.Contains(l.Message.Content, toolCall) {
+		return
+	}
+	for _, b := range blocksOf(l.Message.Content) {
+		if b.Type != "tool_use" {
+			continue
+		}
+		if w, ok := b.work(l.Timestamp); ok {
+			w.reply = id
+			f.work[b.ID] = w
+		}
+		if path := b.path(); t != nil && path != "" {
+			t.paths = append(t.paths, path)
 		}
 	}
 }

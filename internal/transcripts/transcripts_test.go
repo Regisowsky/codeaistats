@@ -65,7 +65,8 @@ func TestDays(t *testing.T) {
 			for name, text := range c.files {
 				write(t, root, name, text)
 			}
-			days, err := Days(root, c.since)
+			result, err := Read(root, Options{Since: c.since})
+			days := result.Days
 			if err != nil {
 				t.Fatal(err)
 			}

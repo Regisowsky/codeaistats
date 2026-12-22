@@ -1,7 +1,7 @@
 {
   "name": "codeaistats",
-  "version": "0.1.2",
-  "description": "Compare your AI coding with friends. Sends daily totals only, never the text of your conversations. Unofficial, not affiliated with Anthropic.",
+  "version": "0.2.0",
+  "description": "Compare your AI coding with friends. Sends daily totals, and if you turn on advanced statistics also project folder names and words you use often, never the text of your conversations. Unofficial, not affiliated with Anthropic.",
   "homepage": "https://codeaistats.reggis.net",
   "repository": "https://github.com/Regisowsky/codeaistats",
   "keywords": ["claude-code", "statistics", "usage", "tokens", "friends"],
@@ -11,6 +11,13 @@
       "title": "Token",
       "description": "Copy it from codeaistats.reggis.net",
       "sensitive": true
+    },
+    "advanced": {
+      "type": "boolean",
+      "title": "Advanced statistics",
+      "description": "Also send project folder names and words you use often, past conversations on this computer included. Needs the advanced scope on codeaistats.reggis.net too.",
+      "default": false,
+      "sensitive": false
     }
   }
 }

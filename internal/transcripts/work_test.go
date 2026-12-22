@@ -49,7 +49,8 @@ func TestWork(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			root := t.TempDir()
 			write(t, root, "p/a.jsonl", c.text)
-			days, err := Days(root, "")
+			result, err := Read(root, Options{})
+			days := result.Days
 			if err != nil || len(days) != 1 {
 				t.Fatalf("got days %+v, err %v", days, err)
 			}
@@ -86,7 +87,8 @@ func TestCost(t *testing.T) {
 			for name, text := range c.files {
 				write(t, root, name, text)
 			}
-			days, err := Days(root, "")
+			result, err := Read(root, Options{})
+			days := result.Days
 			if err != nil {
 				t.Fatal(err)
 			}
