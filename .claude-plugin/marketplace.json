@@ -6,10 +6,10 @@
       "name": "codeaistats",
       "source": {
         "source": "archive",
-        "url": "https://github.com/Regisowsky/codeaistats/releases/download/v0.1.2/codeaistats-0.1.2.zip",
-        "sha256": "7134ab60957d80ae86e2f094705db02b1790902c35241f82f4ca0c1422e3a256"
+        "url": "https://github.com/Regisowsky/codeaistats/releases/download/v0.2.0/codeaistats-0.2.0.zip",
+        "sha256": "4a2987ede5e6e63412f2bf2092ed0d9d0b4d9e4520562d85cc201bc222b1deae"
       },
-      "description": "Compare your AI coding with friends. Sends daily totals only."
+      "description": "Compare your AI coding with friends. Sends daily totals; project names and frequent words only if you turn them on."
     }
   ]
 }
