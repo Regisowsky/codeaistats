@@ -17,6 +17,8 @@ Website: [codeaistats.reggis.net](https://codeaistats.reggis.net).
 
 3. Run `/codeaistats:show` to send your totals and see your week.
 
+The `--marketplace` option needs Claude Code 2.1.275 or later, 2.1.292 in a terminal. If the command fails, run `claude update` first.
+
 ## How it works
 
 When a Claude Code session starts, the plugin reads the transcripts stored on your computer, adds them up by day and sends the totals to your account. It does this in the background, at most once every 20 hours. `/codeaistats:show` sends the totals right away and shows your week.
