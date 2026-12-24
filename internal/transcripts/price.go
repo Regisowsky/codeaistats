@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// rates are in USD per million tokens. Source: https://platform.claude.com/docs/en/about-claude/pricing, 2026-12-16. The 3.x models
+// rates are in USD per million tokens. Source: https://platform.claude.com/docs/en/about-claude/pricing, 2026-12-24. The 3.x models
 // are retired: their input and output prices come from their announcements, their cache prices from the standard multipliers.
 type rates struct{ in, write5m, write1h, read, out float64 }
 
@@ -13,6 +13,7 @@ var prices = map[string]rates{
 	"fable-5-2":  {8, 10, 16, .20, 40},
 	"fable-5-1":  {10, 12.5, 20, .25, 50},
 	"fable-5":    {10, 12.5, 20, 1, 50},
+	"opus-5-6":   {4, 5, 8, .20, 20},
 	"opus-5-5":   {4, 5, 8, .20, 20},
 	"opus-5":     {5, 6.25, 10, .50, 25},
 	"opus-4-8":   {5, 6.25, 10, .50, 25},
@@ -22,6 +23,7 @@ var prices = map[string]rates{
 	"opus-4-1":   {15, 18.75, 30, 1.50, 75},
 	"opus-4":     {15, 18.75, 30, 1.50, 75},
 	"3-opus":     {15, 18.75, 30, 1.50, 75},
+	"sonnet-5-6": {2, 2.5, 4, .10, 10},
 	"sonnet-5-5": {2, 2.5, 4, .10, 10},
 	"sonnet-5":   {2, 2.5, 4, .20, 10},
 	"sonnet-4-6": {3, 3.75, 6, .30, 15},

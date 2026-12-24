@@ -6,7 +6,16 @@ Unofficial, not affiliated with Anthropic.
 
 Website: [codeaistats.reggis.net](https://codeaistats.reggis.net).
 
-> **Status:** in development. The service is not open yet and there is no release to install.
+## Install
+
+1. Sign in at [codeaistats.reggis.net](https://codeaistats.reggis.net) and copy your token.
+2. In Claude Code run the command below and paste the token when it asks.
+
+```
+/plugin install codeaistats --marketplace regisowsky/codeaistats
+```
+
+3. Run `/codeaistats:show` to send your totals and see your week.
 
 ## How it works
 
